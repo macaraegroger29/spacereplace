@@ -6,6 +6,11 @@ It is designed for injecting invisible Unicode delimiters, zero-width spaces, no
 
 ## Features
 
+- **AI Paraphraser (QuillBot Style)**: Rewrite your input text directly inside the tool using 4 different modes:
+  - **Standard**: Good general-purpose rewriting that preserves meaning.
+  - **Fluency**: Focuses on improving grammar, flow, and readability.
+  - **Formal**: Rewrites text in a more professional and structured style.
+  - **Creative**: Produces more varied and unique phrasing (ideal for creative writing).
 - **Preset Space Replacements**: Quick access to common replacements:
   - **LRM + Space**: Left-to-Right Mark with space, useful for bypasses or formatting.
   - **Zero-Width Space**: Zero-width space (`&#8203;`) to split words without visible spaces.
@@ -21,10 +26,11 @@ It is designed for injecting invisible Unicode delimiters, zero-width spaces, no
 
 1. Open `index.html` in any web browser.
 2. Paste your text into the **Input** box.
-3. Choose one of the preset replacement characters or type a custom sequence.
-4. Click **Run** (or let the auto-trigger process it as you type).
-5. View the space replacement mapping in the **Space Map** card.
-6. Click **Copy result** to copy the modified text to your clipboard.
+3. (Optional) Choose a paraphrasing mode (Standard, Fluency, Formal, Creative) and click **Paraphrase** to rewrite your text. Use **Undo** if you want to revert to the original text.
+4. Choose one of the preset replacement characters or type a custom sequence.
+5. Click **Run** (or let the auto-trigger process it as you type).
+6. View the space replacement mapping in the **Space Map** card.
+7. Click **Copy result** to copy the modified text to your clipboard.
 
 ## License
 

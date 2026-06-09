@@ -222,12 +222,32 @@
   .btn-primary:hover { background: #9380ff; transform: translateY(-1px); }
   .btn-primary:active { transform: translateY(0); }
 
+  .btn-paraphrase {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    color: #fff;
+    border: none;
+  }
+  .btn-paraphrase:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-paraphrase:active { transform: translateY(0); }
+  .btn-paraphrase:disabled {
+    background: var(--border) !important;
+    color: var(--muted) !important;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+  }
+
   .btn-ghost {
     background: transparent;
     color: var(--muted);
     border: 1px solid var(--border);
   }
   .btn-ghost:hover { color: var(--text); border-color: #444; }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
 
   .status {
     margin-left: auto;
@@ -364,6 +384,24 @@
       <span class="char-count" id="input-count">0 chars · 0 spaces</span>
     </div>
     <textarea id="input" placeholder="Paste your paragraph here…" spellcheck="false"></textarea>
+    
+    <!-- Paraphraser Row -->
+    <div class="config-row" style="border-top: 1px solid var(--border); border-bottom: none; background: rgba(255,255,255,.01); align-items: center;">
+      <span class="config-label">AI Paraphrase (QuillBot style):</span>
+      <div class="presets" id="paraphrase-modes">
+        <button class="preset-btn active" data-mode="standard" title="Standard rewrite">Standard</button>
+        <button class="preset-btn" data-mode="fluency" title="Fluency / Smooth rewrite">Fluency</button>
+        <button class="preset-btn" data-mode="formal" title="Formal rewrite">Formal</button>
+        <button class="preset-btn" data-mode="creative" title="Creative rewrite">Creative</button>
+      </div>
+      <button class="btn btn-paraphrase" id="paraphrase-btn" style="padding: 6px 12px; font-size: 11px; margin-left: 12px; font-family: var(--sans);">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>Paraphrase</span>
+      </button>
+      <button class="btn btn-ghost" id="undo-paraphrase-btn" style="padding: 6px 12px; font-size: 11px; margin-left: 8px; font-family: var(--sans); color: var(--accent); border-color: rgba(124, 106, 247, 0.3); display: none;">
+        Undo
+      </button>
+    </div>
   </div>
 
   <!-- CONFIG -->
@@ -455,7 +493,13 @@
   const statDelta = document.getElementById('stat-delta');
   const statLen   = document.getElementById('stat-len');
 
+  const paraphraseBtn = document.getElementById('paraphrase-btn');
+  const undoParaphraseBtn = document.getElementById('undo-paraphrase-btn');
+  const paraphraseModes = document.getElementById('paraphrase-modes');
+
   let statusTimer = null;
+  let originalText = '';
+  let activeParaphraseMode = 'standard';
 
   // Live input counter
   inputEl.addEventListener('input', () => {
@@ -549,6 +593,118 @@
     statRepl.textContent = '0';
     statDelta.textContent = '+0';
     statLen.textContent = '0';
+    originalText = '';
+    undoParaphraseBtn.style.display = 'none';
+  });
+
+  // Paraphraser logic
+  document.querySelectorAll('#paraphrase-modes .preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#paraphrase-modes .preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeParaphraseMode = btn.dataset.mode;
+    });
+  });
+
+  async function translateText(text, fromLang, toLang) {
+    const paragraphs = text.split('\n');
+    const translatedParagraphs = [];
+
+    for (const para of paragraphs) {
+      if (!para.trim()) {
+        translatedParagraphs.push('');
+        continue;
+      }
+
+      // Split paragraphs into sentences if they are too long (e.g., > 700 chars)
+      const chunks = [];
+      let currentChunk = '';
+      const sentences = para.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [para];
+      
+      for (const sentence of sentences) {
+        if ((currentChunk + sentence).length > 700) {
+          chunks.push(currentChunk.trim());
+          currentChunk = sentence;
+        } else {
+          currentChunk += sentence;
+        }
+      }
+      if (currentChunk.trim()) {
+        chunks.push(currentChunk.trim());
+      }
+
+      const translatedChunks = [];
+      for (const chunk of chunks) {
+        try {
+          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${fromLang}|${toLang}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('API error');
+          const data = await res.json();
+          if (data.responseStatus === 200) {
+            translatedChunks.push(data.responseData.translatedText);
+          } else {
+            translatedChunks.push(chunk);
+          }
+        } catch (err) {
+          console.error('Translation error:', err);
+          translatedChunks.push(chunk);
+        }
+      }
+      translatedParagraphs.push(translatedChunks.join(' '));
+    }
+
+    return translatedParagraphs.join('\n');
+  }
+
+  async function paraphraseText(text, mode) {
+    let intermediateLang = 'es'; // standard
+    if (mode === 'fluency') intermediateLang = 'fr';
+    else if (mode === 'formal') intermediateLang = 'de';
+    else if (mode === 'creative') intermediateLang = 'ja';
+    
+    // Step 1: Translate English to Intermediate
+    const intermediateText = await translateText(text, 'en', intermediateLang);
+    // Step 2: Translate Intermediate back to English
+    const paraphrasedText = await translateText(intermediateText, intermediateLang, 'en');
+    
+    return paraphrasedText;
+  }
+
+  paraphraseBtn.addEventListener('click', async () => {
+    const text = inputEl.value.trim();
+    if (!text) return;
+
+    originalText = inputEl.value;
+    paraphraseBtn.disabled = true;
+    const originalBtnContent = paraphraseBtn.innerHTML;
+    paraphraseBtn.innerHTML = `
+      <svg class="spinner" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="animation: spin 1s linear infinite; margin-right: 4px; vertical-align: middle;"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.25"></circle><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-linecap="round"></path></svg>
+      Paraphrasing...
+    `;
+
+    try {
+      const result = await paraphraseText(originalText, activeParaphraseMode);
+      inputEl.value = result;
+      
+      // Trigger live counts and run replacement
+      inputEl.dispatchEvent(new Event('input'));
+      
+      undoParaphraseBtn.style.display = 'inline-flex';
+    } catch (error) {
+      console.error('Paraphrase failed:', error);
+      alert('Paraphrase failed. Please try again.');
+    } finally {
+      paraphraseBtn.disabled = false;
+      paraphraseBtn.innerHTML = originalBtnContent;
+    }
+  });
+
+  undoParaphraseBtn.addEventListener('click', () => {
+    if (originalText) {
+      inputEl.value = originalText;
+      inputEl.dispatchEvent(new Event('input'));
+      undoParaphraseBtn.style.display = 'none';
+    }
   });
 </script>
 </body>
