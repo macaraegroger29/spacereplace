@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpaceSwap — Custom Space Injector</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --bg:        #0f0f13;
+    --surface:   #18181f;
+    --border:    #2a2a38;
+    --accent:    #7c6af7;
+    --accent2:   #c084fc;
+    --text:      #e8e8f0;
+    --muted:     #6b6b80;
+    --success:   #34d399;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── HEADER ── */
+  header {
+    width: 100%;
+    max-width: 860px;
+    padding: 52px 24px 0;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(124,106,247,.12);
+    border: 1px solid rgba(124,106,247,.25);
+    border-radius: 4px;
+    padding: 4px 10px;
+    margin-bottom: 20px;
+  }
+  .badge::before { content: '●'; font-size: 8px; }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: clamp(28px, 5vw, 46px);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    background: linear-gradient(135deg, var(--text) 40%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    margin-top: 12px;
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 520px;
+  }
+
+  /* ── MAIN CARD ── */
+  main {
+    width: 100%;
+    max-width: 860px;
+    padding: 36px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,.02);
+  }
+
+  .card-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .char-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.7;
+    padding: 16px;
+    min-height: 160px;
+    caret-color: var(--accent);
+  }
+  textarea::placeholder { color: var(--muted); opacity: .6; }
+
+  /* ── CUSTOM SPACE CONFIG ── */
+  .config-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .config-label {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .config-input {
+    background: rgba(255,255,255,.05);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 6px 10px;
+    width: 200px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .config-input:focus { border-color: var(--accent); }
+
+  .presets {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  .preset-btn {
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .preset-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(124,106,247,.08);
+  }
+  .preset-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(124,106,247,.15);
+  }
+
+  /* ── ACTION ROW ── */
+  .action-row {
+    display: flex;
+    gap: 10px;
+    padding: 14px 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    border-radius: 7px;
+    padding: 9px 18px;
+    cursor: pointer;
+    border: none;
+    transition: all .15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #9380ff; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: #444; }
+
+  .status {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--success);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .status.visible { opacity: 1; }
+
+  /* ── OUTPUT ── */
+  .output-area {
+    position: relative;
+    min-height: 160px;
+  }
+
+  #output {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.7;
+    padding: 16px;
+    min-height: 160px;
+  }
+
+  .empty-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .empty-state p {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    opacity: .5;
+  }
+
+  /* ── DIFF VISUALIZER ── */
+  .diff-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  #diff-view {
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    min-height: 60px;
+    color: var(--muted);
+  }
+
+  .space-original {
+    background: rgba(239, 68, 68, .18);
+    border-radius: 2px;
+    outline: 1px solid rgba(239,68,68,.35);
+    color: #fca5a5;
+    padding: 0 2px;
+  }
+  .space-replaced {
+    background: rgba(124,106,247,.2);
+    border-radius: 2px;
+    outline: 1px solid rgba(124,106,247,.4);
+    color: #c4b5fd;
+    padding: 0 2px;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    width: 100%;
+    max-width: 860px;
+    padding: 0 24px 40px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .stat-divider {
+    width: 1px;
+    height: 32px;
+    background: var(--border);
+  }
+
+  @media (max-width: 600px) {
+    .config-row { flex-direction: column; align-items: flex-start; }
+    .presets { margin-left: 0; }
+    .action-row { flex-direction: column; align-items: flex-start; }
+    .status { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">text utility</div>
+  <h1>SpaceSwap</h1>
+  <p class="subtitle">Replace every space in your text with a custom character sequence — invisible unicode, zero-width joiners, or any delimiter you need.</p>
+</header>
+
+<main>
+
+  <!-- INPUT -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-label">Input</span>
+      <span class="char-count" id="input-count">0 chars · 0 spaces</span>
+    </div>
+    <textarea id="input" placeholder="Paste your paragraph here…" spellcheck="false"></textarea>
+  </div>
+
+  <!-- CONFIG -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-label">Replacement sequence</span>
+    </div>
+    <div class="config-row">
+      <span class="config-label">Replace each space with:</span>
+      <input class="config-input" id="replacement" type="text" value="&#8206; " spellcheck="false" />
+      <div class="presets">
+        <button class="preset-btn active" data-value="&#8206; " title="LRM + space">LRM + space</button>
+        <button class="preset-btn" data-value="&#8203;" title="Zero-width space">Zero-width</button>
+        <button class="preset-btn" data-value="&#160;" title="Non-breaking space">NBSP</button>
+        <button class="preset-btn" data-value="_" title="Underscore">Underscore</button>
+        <button class="preset-btn" data-value="·" title="Middle dot">Middle dot</button>
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-primary" id="run-btn">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 2l10 6-10 6V2z" fill="white"/></svg>
+        Run
+      </button>
+      <button class="btn btn-ghost" id="clear-btn">Clear</button>
+      <span class="status" id="status">✓ Copied to clipboard</span>
+    </div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-label">Output</span>
+      <span class="char-count" id="output-count">—</span>
+    </div>
+    <div class="output-area">
+      <textarea id="output" readonly spellcheck="false" placeholder="Result appears here…"></textarea>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-primary" id="copy-btn">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="white" stroke-width="1.5"/><path d="M3 11V3a1 1 0 011-1h8" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Copy result
+      </button>
+    </div>
+  </div>
+
+  <!-- DIFF VIEW -->
+  <div class="diff-card">
+    <div class="card-header">
+      <span class="card-label">Space map</span>
+      <span class="card-label" style="font-size:10px">
+        <span style="color:#fca5a5">■</span> original space &nbsp;
+        <span style="color:#c4b5fd">■</span> replaced
+      </span>
+    </div>
+    <div id="diff-view">Run a replacement to see the space map.</div>
+  </div>
+
+</main>
+
+<footer>
+  <div class="stat">
+    <span class="stat-value" id="stat-replacements">0</span>
+    <span class="stat-label">Replacements</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat">
+    <span class="stat-value" id="stat-delta">+0</span>
+    <span class="stat-label">Char delta</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat">
+    <span class="stat-value" id="stat-len">0</span>
+    <span class="stat-label">Output length</span>
+  </div>
+</footer>
+
+<script>
+  const inputEl   = document.getElementById('input');
+  const outputEl  = document.getElementById('output');
+  const replEl    = document.getElementById('replacement');
+  const runBtn    = document.getElementById('run-btn');
+  const copyBtn   = document.getElementById('copy-btn');
+  const clearBtn  = document.getElementById('clear-btn');
+  const statusEl  = document.getElementById('status');
+  const diffView  = document.getElementById('diff-view');
+  const inputCount  = document.getElementById('input-count');
+  const outputCount = document.getElementById('output-count');
+  const statRepl  = document.getElementById('stat-replacements');
+  const statDelta = document.getElementById('stat-delta');
+  const statLen   = document.getElementById('stat-len');
+
+  let statusTimer = null;
+
+  // Live input counter
+  inputEl.addEventListener('input', () => {
+    const txt = inputEl.value;
+    const spaces = (txt.match(/ /g) || []).length;
+    inputCount.textContent = `${txt.length} chars · ${spaces} spaces`;
+  });
+
+  // Preset buttons
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      replEl.value = btn.dataset.value;
+    });
+  });
+
+  replEl.addEventListener('input', () => {
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  });
+
+  function run() {
+    const text = inputEl.value;
+    const replacement = replEl.value;
+
+    if (!text.trim()) {
+      outputEl.value = '';
+      outputCount.textContent = '—';
+      diffView.textContent = 'Run a replacement to see the space map.';
+      return;
+    }
+
+    const result = text.replace(/ /g, replacement);
+    outputEl.value = result;
+
+    // Stats
+    const spaces = (text.match(/ /g) || []).length;
+    const delta = result.length - text.length;
+    statRepl.textContent = spaces;
+    statDelta.textContent = (delta >= 0 ? '+' : '') + delta;
+    statLen.textContent = result.length;
+    outputCount.textContent = `${result.length} chars`;
+
+    // Diff view — show first 300 chars of input with highlights
+    const preview = text.slice(0, 300);
+    let html = '';
+    for (let i = 0; i < preview.length; i++) {
+      if (preview[i] === ' ') {
+        const rep = replacement || ' ';
+        html += `<span class="space-original" title="original space"> </span><span class="space-replaced" title="replaced">${escHtml(rep)}</span>`;
+      } else {
+        html += escHtml(preview[i]);
+      }
+    }
+    if (text.length > 300) html += '<span style="color:var(--muted)"> …</span>';
+    diffView.innerHTML = html || '<span style="opacity:.4">Nothing to display.</span>';
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  runBtn.addEventListener('click', run);
+
+  // Also run on input change after a tiny debounce
+  let debounce;
+  inputEl.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(run, 400);
+  });
+  replEl.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(run, 200);
+  });
+
+  copyBtn.addEventListener('click', () => {
+    if (!outputEl.value) return;
+    navigator.clipboard.writeText(outputEl.value).then(() => {
+      statusEl.classList.add('visible');
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(() => statusEl.classList.remove('visible'), 2200);
+    });
+  });
+
+  clearBtn.addEventListener('click', () => {
+    inputEl.value = '';
+    outputEl.value = '';
+    diffView.textContent = 'Run a replacement to see the space map.';
+    inputCount.textContent = '0 chars · 0 spaces';
+    outputCount.textContent = '—';
+    statRepl.textContent = '0';
+    statDelta.textContent = '+0';
+    statLen.textContent = '0';
+  });
+</script>
+</body>
+</html>
